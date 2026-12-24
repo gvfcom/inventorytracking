@@ -1,51 +1,81 @@
 :root {
-    --button-bg-color: #818181;
-    --button-bg-color-hover: #9b9b9b;
-    --button-border: 1px solid #515151;
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #16191d);
+  --text: light-dark(#1d2329, #e8ebee);
+  --muted: light-dark(#5b6670, #a3adb7);
+  --border: light-dark(#d5dade, #3a424a);
+  --accent: light-dark(#0b6b57, #4cc3a5);
+  --on-accent: light-dark(#ffffff, #0d1f1a);
+  --danger: light-dark(#b3261e, #ff9a91);
 }
+
+* { box-sizing: border-box; }
 
 body {
-    margin: 5px;
-    padding: 0px;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
 }
 
-.deletedItem {
-    background-color: rgba(200, 0, 0);
-    color: white;
-    text-decoration: line-through;
-}
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
+h1 { flex: 1; margin: 0; font-size: 1.75rem; }
+h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+p { margin: 0; }
 
-input[type=button] {
-    margin: -5px;
-    border-radius: 20px;
-    margin: 0px;
-    background-color: var(--button-bg-color);
-    border: var(--button-border);
-    color: #fff;
-    border: 0;
-    padding: 1rem 1rem;
-    line-height: 1;
-    vertical-align: middle;
-    cursor: pointer;
+button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
+button:hover { border-color: var(--accent); }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-input[type=button]:hover {
-    background-color: var(--button-bg-color-hover);
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
+th { color: var(--muted); font-weight: 500; }
+td p { color: var(--muted); }
+td img { display: block; width: 4rem; height: 4rem; object-fit: contain; }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.deleted strong, .deleted .number { color: var(--muted); text-decoration: line-through; }
+.deleted img { opacity: 0.4; }
+.deleted .reason, .error { color: var(--danger); }
+
+#empty { padding: 4rem 0; text-align: center; }
+#empty button { margin-top: 1rem; }
+
+dialog {
+  width: min(26rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: inherit;
 }
-
-.dollar::before {
-    content: '$';
+dialog::backdrop { background: rgb(0 0 0 / 50%); }
+label { display: block; margin-top: 0.75rem; }
+input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
+input[aria-invalid="true"] { border-color: var(--danger); }
+.error { font-size: 0.875rem; }
+dialog .actions { margin-top: 1.25rem; }
 
-input:invalid {
-    background-color: rgb(251, 253, 126);
-}
-
-table {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-td {
-    vertical-align: middle;
+@media (max-width: 36rem) {
+  th:first-child, td:first-child { display: none; }
 }

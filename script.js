@@ -1,305 +1,132 @@
-// ==================
-// Product attributes
-// ==================
-db =
-[
-    'thumbnail',
-    'product',
-    'description',
-    'price',
-    'stock',
-    'operation'
-];
+/** The page: renders the inventory and handles its dialogs. */
 
-// ==============
-// CRUD Functions
-// ==============
-function createOrUpdateItem(id=null)
-{
-    if (document.getElementById('form').hidden)
-    {
-        document.getElementById('form').hidden = false;
+const FIELDS = ['thumbnail', 'product', 'description', 'price', 'stock'];
 
-        requestFormInnerHtml = document.getElementById('form').innerHTML;
+const inventory = new Inventory(localStorage);
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-        if (requestFormInnerHtml == '')
-        {
-            for (i = 0; i < 5; i++)
-            {
-                switch (db[i]) {
-                    case 'thumbnail':
-                        requestFormInnerHtml += "<label for='" + db[i] + "'>Thumbnail URL:</label><br>";
+const rows = document.getElementById('rows');
+const itemDialog = document.getElementById('item-dialog');
+const itemForm = document.getElementById('item-form');
+const deleteDialog = document.getElementById('delete-dialog');
+const deleteForm = document.getElementById('delete-form');
 
-                        value = id == null ? '' : JSON.parse(localStorage.getItem(id))[db[i]];
+let selectedId = null;
 
-                        requestFormInnerHtml += "<input type='url' placeholder='https://site.com/image.jpg' required id='" + db[i] + "' value='" + value + "'><br>";
-
-                        break;
-                    case 'product':
-                        requestFormInnerHtml += "<label for='" + db[i] + "'>" + db[i].charAt(0).toUpperCase() + db[i].slice(1) + ":</label><br>";
-
-                        value = id == null ? '' : JSON.parse(localStorage.getItem(id))[db[i]];
-
-                        requestFormInnerHtml += "<input type='text' required id='" + db[i] + "' value='" + value + "'><br>";
-
-                        break;
-                    case 'description':
-                        requestFormInnerHtml += "<label for='" + db[i] + "'>" + db[i].charAt(0).toUpperCase() + db[i].slice(1) + ":</label><br>";
-
-                        value = id == null ? '' : JSON.parse(localStorage.getItem(id))[db[i]];
-
-                        requestFormInnerHtml += "<input type='text' required id='" + db[i] + "' value='" + value + "'><br>";
-
-                        break;
-                    case 'price':
-                        requestFormInnerHtml += "<label for='" + db[i] + "'>" + db[i].charAt(0).toUpperCase() + db[i].slice(1) + ":</label><br>";
-
-                        value = id == null ? '' : JSON.parse(localStorage.getItem(id))[db[i]];
-
-                        requestFormInnerHtml += "<input type='number' class='dollar' min='0.01' step='0.01' required id='" + db[i] + "' value='" + value + "'><br>";
-
-                        break;
-                    case 'stock':
-                        requestFormInnerHtml += "<label for='" + db[i] + "'>" + db[i].charAt(0).toUpperCase() + db[i].slice(1) + ":</label><br>";
-
-                        value = id == null ? '' : JSON.parse(localStorage.getItem(id))[db[i]];
-
-                        requestFormInnerHtml += "<input type='number' min='0' step='1' default='1' required id='" + db[i] + "' value='" + value + "'><br>";
-
-                        break;
-                    default:
-                        break;
-                }
-            }
-
-            if (id == null)
-            {
-                id = localStorage.length == null ? 0 : localStorage.length;
-            }
-
-            requestFormInnerHtml += "<input type='text' readonly id= 'id' value='" + id + "' hidden><br>";
-
-            document.getElementById('form').innerHTML = requestFormInnerHtml;
-        }
-        
-    }
-    else if (document.getElementById('form').hidden == false)
-    {
-        newItem = {};
-    
-        for (i = 0; i < db.length; i++)
-        {
-            value = '';
-
-            if (db[i] != 'operation')
-            {
-                if (db[i] == 'price') {
-                    value = parseFloat(document.getElementById(db[i]).value).toFixed(2);
-                } else {
-                    value = document.getElementById(db[i]).value;
-                }
-            }
-
-            newItem[ db[i] ] = value;
-
-            if (value == '' && db[i] != 'operation')
-            {
-                if (confirm('Sorry, we can\'t have empty or wrong values! Do you want to clear the form?')) document.getElementById('form').innerHTML = '';
-                document.getElementById('create').value = 'Create';
-                document.getElementById('form').hidden = true;
-
-                refreshTable();
-
-                return false;
-            }
-        }
-    
-        id = document.getElementById('id').value;
-        
-        localStorage.setItem(id, JSON.stringify(newItem));
-        document.getElementById('create').value = 'Create';
-    
-        refreshTable();
-
-        // Clear form:
-        document.getElementById('form').innerHTML = '';
-        
-        document.getElementById('form').hidden = true;
-    }
+/** Create an element. Text is set with textContent, so item values are never read as HTML. */
+function element(tag, { text = '', ...properties } = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), properties);
+  node.append(text, ...children);
+  return node;
 }
 
-function readItem(itemId=null)
-{
-    if (itemId == null && localStorage.length != 0)
-    {
-        for (i=0; i<localStorage.length; i++)
-        {
-            //console.log(JSON.parse(localStorage.getItem(i)));
-        }
-    }
-    else if (itemId != null)
-    {
-        localStorage.getItem(itemId);
-    }
+function actionButton(text, item, onclick) {
+  const button = element('button', { type: 'button', text, onclick });
+  button.setAttribute('aria-label', `${text} ${item.product}`);
+  return button;
 }
 
-function updateItem(itemId)
-{
-    document.getElementById('create').value = 'Update';
+function renderRow(item) {
+  const deleted = item.deletedReason !== null;
+  const details = element('td', {}, element('strong', { text: item.product }), element('p', { text: item.description }));
+  if (deleted) details.append(element('p', { className: 'reason', text: `Deleted: ${item.deletedReason}` }));
 
-    createOrUpdateItem(itemId);
+  const actions = deleted
+    ? [actionButton('Restore', item, () => { inventory.restore(item.id); render(); })]
+    : [
+        actionButton('Edit', item, () => openItemDialog(item.id)),
+        actionButton('Delete', item, () => openDeleteDialog(item.id)),
+      ];
 
-    refreshTable();
+  return element(
+    'tr',
+    { className: deleted ? 'deleted' : '' },
+    element('td', {}, item.thumbnail ? element('img', { src: item.thumbnail, alt: '' }) : ''),
+    details,
+    element('td', { className: 'number', text: currency.format(item.price) }),
+    element('td', { className: 'number', text: String(item.stock) }),
+    element('td', {}, element('div', { className: 'actions' }, ...actions)),
+  );
 }
 
-function deleteItem(itemId)
-{
-    if(confirm("Are you certain to delete this item? (This CANNOT be undone.)"))
-    {
-        var answer = '';
-
-        do
-        {
-            answer = window.prompt('Why are you deleting this product?');
-        } while (answer == '');
-        
-        var deletedItem = JSON.parse(localStorage.getItem(itemId));
-
-        deletedItem.deleteComment = answer;
-
-        localStorage.setItem(itemId, JSON.stringify(deletedItem));
-    }
-
-    refreshTable();
+function render() {
+  const items = inventory.list();
+  rows.replaceChildren(...items.map(renderRow));
+  document.getElementById('table').hidden = items.length === 0;
+  document.getElementById('empty').hidden = items.length > 0;
+  document.getElementById('clear').hidden = items.length === 0;
 }
 
-function undeleteItem(itemId)
-{  
-    var deletedItem = JSON.parse(localStorage.getItem(itemId));
-
-    deletedItem.deleteComment = null;
-
-    localStorage.setItem(itemId, JSON.stringify(deletedItem));
-
-    refreshTable();
+function showErrors(errors) {
+  for (const field of FIELDS) {
+    const input = itemForm.elements[field];
+    document.getElementById(`${field}-error`).textContent = errors[field] ?? '';
+    input.setAttribute('aria-invalid', String(field in errors));
+  }
+  const firstInvalid = FIELDS.find((field) => field in errors);
+  if (firstInvalid) itemForm.elements[firstInvalid].focus();
 }
 
-// =======================
-// CRUD Extended Functions
-// =======================
-function deleteAll()
-{
-    if(confirm("Are you certain to delete ALL ITEMS? (This CANNOT be undone.)"))
-    {
-        if(confirm("Confirm it one more time to DELETE ALL ITEMS."))
-        localStorage.clear();
-    }
-
-    refreshTable();
+function openItemDialog(id = null) {
+  selectedId = id;
+  itemForm.reset();
+  showErrors({});
+  if (id !== null) {
+    const item = inventory.get(id);
+    for (const field of FIELDS) itemForm.elements[field].value = item[field];
+  }
+  document.getElementById('item-title').textContent = id === null ? 'New item' : 'Edit item';
+  itemDialog.showModal();
 }
 
-// ===================
-// Interface Functions
-// ===================
-function refreshTable()
-{
-    var tableHtml = "<table class='table'>";
-    
-    // Table headers:
-    tableHtml += "<thead><tr>";
-    
-    for (i = 0; i < db.length; i++)
-    {
-        tableHtml += "<th scope='col'>";
-        
-        value = String(db[i]);
-        value = value.charAt(0).toUpperCase() + value.slice(1);
-
-        tableHtml += value;
-        
-        tableHtml += "</th>";
-    }
-
-    tableHtml += "</tr></thead>";
-
-    // Table rows:
-    deletedItems = [];
-    tableHtml += "<tbody>";
-
-    // row
-    for (i = 0; i < localStorage.length && localStorage.length != 0; i++)
-    {
-        deleted = JSON.parse(localStorage.getItem(i))["deleteComment"] != null ? true : false;
-
-        var tableHtmlAux = '';
-        tableHtmlAux += "<tr>";
-
-        // column
-        for (j = 0; j < db.length; j++)
-        {
-
-            if(db[j] != 'operation')
-            {
-                if (db[j] == 'thumbnail')
-                {
-                    tableHtmlAux += "<td class='thumbnail'>";
-                } else
-                {
-                    if (deleted)
-                    {
-                        tableHtmlAux += db[j] != 'price' ? "<td class='deletedItem'>" : "<td class='deletedItem dollar'>";
-                    } else
-                    {
-                        tableHtmlAux += db[j] != 'price' ? "<td>" : "<td class='dollar'>";
-                }
-            }
-
-                value = JSON.parse(localStorage.getItem(i))[db[j]];
-            
-                if (db[j] != 'thumbnail')
-                {
-                    tableHtmlAux += (value != undefined ? JSON.parse(localStorage.getItem(i))[db[j]] : '');
-                }
-                else
-                {
-                    tableHtmlAux += "<img src='";
-                    tableHtmlAux += (value != undefined ? JSON.parse(localStorage.getItem(i))[db[j]] : '');
-                    tableHtmlAux += "' width='100vw' height='100vh'>";
-                }
-                
-            }
-            else
-            {
-                tableHtmlAux += "<td>"
-                if (!deleted) {
-                    value = "<input type='button' value='Update' onclick='updateItem(" + i + ");'>";
-                    value += "<input type='button' value='Delete' onclick='deleteItem(" + i + ");'>";
-                } else
-                {
-                    value = "Deleted because: " + JSON.parse(localStorage.getItem(i))['deleteComment'] + "<br><input type='button' value='Undelete' onclick='undeleteItem(" + i + ");'>";
-                }
-
-                tableHtmlAux += value;                
-            }
-    
-            tableHtmlAux += "</td>";
-        }
-        
-        tableHtmlAux += "</tr>";
-
-        if (deleted) {
-            deletedItems.push(String(tableHtmlAux));
-        } else
-        {
-            tableHtml += tableHtmlAux;
-        }
-    }
-
-    for (i = 0; i < deletedItems.length; i++) {
-        tableHtml += deletedItems[i];
-    }
-
-    tableHtml += "</tbody></table>";
-
-    document.getElementById('table').innerHTML = tableHtml;
+function openDeleteDialog(id) {
+  selectedId = id;
+  deleteForm.reset();
+  document.getElementById('delete-title').textContent = `Delete ${inventory.get(id).product}?`;
+  deleteDialog.showModal();
 }
+
+itemForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(itemForm));
+  const errors = validateItem(values);
+  showErrors(errors);
+  if (Object.keys(errors).length > 0) return;
+
+  if (selectedId === null) inventory.add(values);
+  else inventory.update(selectedId, values);
+  itemDialog.close();
+  render();
+});
+
+deleteForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  inventory.remove(selectedId, deleteForm.elements.reason.value);
+  deleteDialog.close();
+  render();
+});
+
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+
+document.getElementById('create').addEventListener('click', () => openItemDialog());
+
+document.getElementById('clear').addEventListener('click', () => {
+  if (confirm('Permanently delete every item? This cannot be undone.')) {
+    inventory.clear();
+    render();
+  }
+});
+
+document.getElementById('sample').addEventListener('click', () => {
+  const drawing = (emoji) =>
+    `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="46" font-size="42" text-anchor="middle">${emoji}</text></svg>`)}`;
+  inventory.add({ thumbnail: drawing('🚲'), product: 'Bicycle', description: 'Steel frame, 21 gears', price: 149.9, stock: 1 });
+  inventory.add({ thumbnail: drawing('⚽'), product: 'Soccer ball', description: 'Size 5, leather', price: 19.9, stock: 10 });
+  const puck = inventory.add({ thumbnail: drawing('🏒'), product: 'Hockey set', description: 'Stick and puck', price: 39.9, stock: 4 });
+  inventory.remove(puck, 'Discontinued by the supplier');
+  render();
+});
+
+render();

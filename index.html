@@ -1,23 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-		<title>Inventory Tracking</title>
-		<link rel="stylesheet" type="text/css" href="bootstrap.min.css">
-		<link rel="stylesheet" type="text/css" href="bootstrap-theme.min.css">
-		<link rel="stylesheet" type="text/css" href="styles.css">
-		<script src="script.js"></script>
-	</head>
-	<body>
-		<h1>Inventory Tracking</h1>
-		<div id="form" hidden></div>
-		<div>
-			<input type="button" id="create" value="Create" onclick="createOrUpdateItem();">
-			<input type="button" value="Delete All" onclick="deleteAll();">
-		</div>
-		<div id="table">
-			<script>refreshTable();</script>
-		</div>
-	</body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track products, prices and stock in the browser.">
+  <title>Inventory Tracking</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="inventory.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Inventory Tracking</h1>
+    <button type="button" id="clear" hidden>Delete all</button>
+    <button type="button" id="create" class="primary">New item</button>
+  </header>
+
+  <main>
+    <div id="empty" hidden>
+      <p>There are no items yet.</p>
+      <button type="button" id="sample">Load sample items</button>
+    </div>
+    <table id="table" hidden>
+      <thead>
+        <tr>
+          <th scope="col">Image</th>
+          <th scope="col">Product</th>
+          <th scope="col" class="number">Price</th>
+          <th scope="col" class="number">Stock</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+
+  <dialog id="item-dialog" aria-labelledby="item-title">
+    <form id="item-form" novalidate>
+      <h2 id="item-title">New item</h2>
+
+      <label for="product">Product</label>
+      <input id="product" name="product" aria-describedby="product-error">
+      <p class="error" id="product-error"></p>
+
+      <label for="description">Description</label>
+      <input id="description" name="description" aria-describedby="description-error">
+      <p class="error" id="description-error"></p>
+
+      <label for="price">Price (USD)</label>
+      <input id="price" name="price" type="number" min="0.01" step="0.01" aria-describedby="price-error">
+      <p class="error" id="price-error"></p>
+
+      <label for="stock">Stock</label>
+      <input id="stock" name="stock" type="number" min="0" step="1" aria-describedby="stock-error">
+      <p class="error" id="stock-error"></p>
+
+      <label for="thumbnail">Image address (optional)</label>
+      <input id="thumbnail" name="thumbnail" type="url" placeholder="https://" aria-describedby="thumbnail-error">
+      <p class="error" id="thumbnail-error"></p>
+
+      <div class="actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" data-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <h2 id="delete-title">Delete item?</h2>
+      <p>It stays in the list, and you can restore it later.</p>
+      <label for="reason">Reason</label>
+      <input id="reason" name="reason" required pattern=".*\S.*" title="Enter a reason">
+      <div class="actions">
+        <button type="submit" class="primary">Delete</button>
+        <button type="button" data-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
 </html>

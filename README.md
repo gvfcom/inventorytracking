@@ -1,19 +1,40 @@
 # Inventory Tracking
 
-This web app provides a systematic way to track inventory.
+[![CI](https://github.com/gvfcom/inventorytracking/actions/workflows/ci.yml/badge.svg)](https://github.com/gvfcom/inventorytracking/actions/workflows/ci.yml)
 
-![[Inventory Tracking](cover.jpg)](https://raw.githubusercontent.com/gvfcom/inventorytracking/main/cover.jpg)
+A web app to track products, prices and stock. It is plain HTML, CSS and JavaScript, with no dependencies, no build step and no server.
 
-## How to use it:
+![Inventory with two active items and one deleted item](cover.png)
 
-  1. Open https://inventorytracking.gvfcom.repl.co/ or Download the repository.
-      1. For Download, open index.html with a web browser (Brave, Chrome, Firefox, Opera, Safari...)
+## Run it
 
-  2. Use functionalities as you wish:
-    - **Create inventory items**: press the "Create" button, fill the formulary until it's not yellow in any field, and press "Create" again.
-    - **Edit Them**: press the "Update" button on the corresponding table row, fill the formulary making sure there's no yellow field, and press "Update" beneath the formulary.
-    - **Delete Them**: press the "Delete" button, press the "OK" alert box button, fill in the delete comment alert field, and press "OK".
-    - **View a list of them**: automatically shown.
-    - **Undeletion**: press the "Undelete" button on the corresponding table row.
+Download the repository and open `index.html` in a browser. Select **Load sample items** to try it with data.
 
-All feedback is appreciated. Enjoy!
+## Features
+
+- **Create and edit items**, with a clear message next to any field that needs fixing.
+- **Delete with a reason.** A deleted item stays at the end of the list, showing why it was removed, and can be restored.
+- **Your data stays in your browser**, and is still there after you close the page.
+- **Works on phones, by keyboard and in dark mode.**
+
+## How it works
+
+| File | Role |
+|---|---|
+| [`inventory.js`](inventory.js) | The data: validation, storage and changes. It knows nothing about the page |
+| [`script.js`](script.js) | The page: renders the list and handles the dialogs |
+| [`inventory.test.js`](inventory.test.js) | Tests for the data |
+
+- **Storage is passed in** to the `Inventory` class. The page gives it `localStorage`, and the tests give it a simple in-memory version.
+- **Item values are never read as HTML.** The page is built from DOM elements, so a product name with HTML in it is shown as plain text and cannot run a script.
+- **The forms use the native `<dialog>` element**, which handles focus and the Escape key.
+
+## Tests
+
+With Node.js 20 or later:
+
+```bash
+node --test
+```
+
+GitHub Actions runs them on every pull request.
